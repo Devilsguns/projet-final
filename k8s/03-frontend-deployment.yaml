@@ -22,7 +22,7 @@ spec:
       containers:
         - name: frontend
           # >>> Remplacer devilsguns par votre username Docker Hub <<<
-          image: devilsguns/projet-final-frontend:1.0
+          image: devilsguns/projet-final-frontend:1.1
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8080

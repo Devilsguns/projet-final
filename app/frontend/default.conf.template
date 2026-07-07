@@ -1,9 +1,10 @@
 # ============================================================
-# Config nginx du frontend (template)
-# Les variables ${BACKEND_HOST} et ${BACKEND_PORT} sont remplacées
-# automatiquement au démarrage du conteneur par envsubst
-# (fonctionnalité intégrée de l'image nginx officielle).
-# Elles viennent de la ConfigMap Kubernetes → rien n'est codé en dur.
+# Config nginx du frontend (template) — v1.1
+# ${BACKEND_HOST} et ${BACKEND_PORT} sont remplacés au démarrage
+# par envsubst avec les valeurs venant de la ConfigMap.
+# NB : $hostname (en minuscules, sans accolades) n'est PAS touché
+# par envsubst : c'est une variable interne de nginx qui contient
+# le nom de la machine = le nom du pod.
 # ============================================================
 server {
     listen 8080;
@@ -23,9 +24,17 @@ server {
         proxy_set_header X-Real-IP $remote_addr;
     }
 
-    # Endpoint de health check pour les probes Kubernetes du frontend
+    # 3) Endpoint de health check pour les probes Kubernetes du frontend
     location /healthz {
         return 200 'ok';
+        add_header Content-Type text/plain;
+    }
+
+    # 4) Nouveau (v1.1) : renvoie le nom du pod frontend qui sert la page,
+    #    affiché dans le pied de page → rend visible le load-balancing
+    #    du Service frontend aussi.
+    location /podinfo {
+        return 200 $hostname;
         add_header Content-Type text/plain;
     }
 }

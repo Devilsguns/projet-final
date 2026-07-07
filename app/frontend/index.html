@@ -3,15 +3,16 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Projet Kubernetes — Frontend</title>
+  <title>Projet Kubernetes — SamaCantine</title>
   <style>
     :root {
       --bg: #0e1a2b;
       --panel: #16263d;
+      --deep: #0a1420;
       --line: #24405f;
       --text: #dce8f5;
       --muted: #7d93ad;
-      --accent: #4dd0a4;   /* vert "cluster sain" */
+      --accent: #4dd0a4;
       --warn: #f0b35c;
     }
     * { box-sizing: border-box; margin: 0; }
@@ -20,145 +21,277 @@
       color: var(--text);
       font-family: "Segoe UI", system-ui, sans-serif;
       min-height: 100vh;
+      padding: 28px 16px 40px;
       display: flex;
       flex-direction: column;
       align-items: center;
-      padding: 40px 16px;
     }
-    .eyebrow {
-      font-family: ui-monospace, "Cascadia Mono", monospace;
-      font-size: 12px;
-      letter-spacing: 3px;
-      text-transform: uppercase;
-      color: var(--accent);
-      margin-bottom: 10px;
-    }
-    h1 { font-size: clamp(24px, 4vw, 38px); font-weight: 600; text-align: center; }
-    h1 span { color: var(--accent); }
-    .sub { color: var(--muted); margin-top: 8px; text-align: center; max-width: 560px; }
+    .wrap { width: 100%; max-width: 860px; }
 
-    .grid {
-      margin-top: 36px;
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-      gap: 16px;
-      width: 100%;
-      max-width: 820px;
+    /* ---------- En-tête ---------- */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 26px;
     }
-    .card {
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo {
+      width: 38px; height: 38px;
+      border-radius: 9px;
       background: var(--panel);
       border: 1px solid var(--line);
-      border-radius: 10px;
-      padding: 20px;
-    }
-    .card h2 {
-      font-size: 13px;
-      letter-spacing: 2px;
-      text-transform: uppercase;
-      color: var(--muted);
-      margin-bottom: 14px;
-      font-family: ui-monospace, monospace;
-    }
-    pre {
-      background: #0a1420;
-      border: 1px solid var(--line);
-      border-radius: 6px;
-      padding: 14px;
-      font-size: 13px;
-      overflow-x: auto;
+      display: flex; align-items: center; justify-content: center;
       color: var(--accent);
-      white-space: pre-wrap;
+      font-size: 19px;
     }
-    .pod {
-      display: inline-block;
+    .brand h2 { font-size: 15px; font-weight: 600; }
+    .brand small { color: var(--muted); font-size: 12px; display: block; font-weight: 400; }
+    .badge {
       font-family: ui-monospace, monospace;
+      font-size: 12px;
       background: rgba(77, 208, 164, .12);
       border: 1px solid rgba(77, 208, 164, .4);
       color: var(--accent);
       border-radius: 999px;
-      padding: 4px 12px;
-      font-size: 13px;
-      margin-top: 10px;
+      padding: 5px 14px;
     }
+    .badge.err { background: rgba(240,179,92,.1); border-color: rgba(240,179,92,.4); color: var(--warn); }
+
+    /* ---------- Titre ---------- */
+    .eyebrow {
+      text-align: center;
+      font-family: ui-monospace, monospace;
+      font-size: 11px;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 8px;
+    }
+    h1 { text-align: center; font-size: clamp(22px, 4vw, 34px); font-weight: 600; margin-bottom: 6px; }
+    h1 span { color: var(--accent); }
+    .sub { text-align: center; color: var(--muted); font-size: 14px; margin-bottom: 26px; }
+
+    /* ---------- Cartes ---------- */
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 16px 18px;
+    }
+    .card h3 {
+      font-family: ui-monospace, monospace;
+      font-size: 11.5px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--muted);
+      font-weight: 500;
+      margin-bottom: 12px;
+    }
+    .lb { margin-bottom: 16px; }
+    .lb-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+    .pod-card {
+      background: var(--deep);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 10px 12px;
+      transition: border-color .25s;
+    }
+    .pod-card.last { border-color: var(--accent); }
+    .pod-card .name { font-family: ui-monospace, monospace; font-size: 12px; color: var(--muted); word-break: break-all; }
+    .pod-card.last .name { color: var(--accent); }
+    .pod-card .count { font-size: 22px; font-weight: 600; margin-top: 4px; }
+    .pod-card .count small { font-size: 12px; color: var(--muted); font-weight: 400; }
+    .lb-hint { color: var(--muted); font-size: 12px; margin-top: 10px; }
+
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+    pre {
+      background: var(--deep);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 12px 14px;
+      font-size: 12.5px;
+      color: var(--accent);
+      white-space: pre-wrap;
+      word-break: break-word;
+      min-height: 110px;
+    }
+    .row { display: flex; align-items: center; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
     button {
-      margin-top: 16px;
       background: var(--accent);
       color: #08131f;
       border: none;
       border-radius: 6px;
-      padding: 10px 18px;
+      padding: 9px 18px;
       font-size: 14px;
       font-weight: 600;
       cursor: pointer;
     }
     button:hover { filter: brightness(1.1); }
     button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
-    table { width: 100%; border-collapse: collapse; font-size: 14px; }
-    td, th { padding: 8px 6px; border-bottom: 1px solid var(--line); text-align: left; }
-    th { color: var(--muted); font-weight: 500; }
-    .err { color: var(--warn); }
-    footer { margin-top: 40px; color: var(--muted); font-size: 12px; font-family: ui-monospace, monospace; }
+    .latency { color: var(--muted); font-size: 12.5px; font-family: ui-monospace, monospace; }
+
+    .menu-item {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 9px 2px;
+      border-bottom: 1px solid var(--line);
+      font-size: 14px;
+    }
+    .menu-item:last-child { border-bottom: none; }
+    .price { color: var(--accent); font-family: ui-monospace, monospace; font-size: 13px; }
+    .err-text { color: var(--warn); }
+
+    footer {
+      margin-top: 30px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 11.5px;
+      font-family: ui-monospace, monospace;
+      line-height: 1.8;
+    }
   </style>
 </head>
 <body>
-  <div class="eyebrow">frontend → service clusterip → backend</div>
-  <h1>Application déployée sur <span>Kubernetes</span></h1>
-  <p class="sub">Cette page appelle l'API du backend via le Service interne du cluster.
-     Rafraîchis pour voir le load-balancing entre les réplicas.</p>
+  <div class="wrap">
 
-  <div class="grid">
-    <div class="card">
-      <h2>GET /api/hello</h2>
-      <pre id="hello">Chargement…</pre>
-      <div class="pod" id="pod">pod : …</div>
-      <br>
-      <button onclick="loadHello()">Rappeler l'API</button>
+    <header>
+      <div class="brand">
+        <div class="logo">⎈</div>
+        <div>
+          <h2>Projet final — UNCHK</h2>
+          <small>conteneurisation &amp; orchestration</small>
+        </div>
+      </div>
+      <span class="badge" id="status">cluster : vérification…</span>
+    </header>
+
+    <div class="eyebrow">frontend → service clusterip → backend</div>
+    <h1>Application déployée sur <span>Kubernetes</span></h1>
+    <p class="sub">La page appelle l'API du backend via le Service interne du cluster.
+      Chaque appel est compté par pod pour visualiser le load-balancing.</p>
+
+    <!-- Compteur de load-balancing -->
+    <div class="card lb">
+      <h3>Load-balancing en direct</h3>
+      <div class="lb-grid" id="pods"></div>
+      <p class="lb-hint">Clique sur « Rappeler l'API » (ou active l'auto-appel) : le Service
+        backend répartit les requêtes entre les réplicas.</p>
     </div>
 
-    <div class="card">
-      <h2>GET /api/items</h2>
-      <table>
-        <thead><tr><th>#</th><th>Plat</th><th>Prix (FCFA)</th></tr></thead>
-        <tbody id="items"><tr><td colspan="3">Chargement…</td></tr></tbody>
-      </table>
+    <div class="grid">
+      <!-- Carte API -->
+      <div class="card">
+        <h3>GET /api/hello</h3>
+        <pre id="hello">Chargement…</pre>
+        <div class="row">
+          <button onclick="loadHello()">Rappeler l'API</button>
+          <button id="autoBtn" onclick="toggleAuto()" style="background:var(--panel);color:var(--text);border:1px solid var(--line);">▶ Auto ×10</button>
+          <span class="latency" id="latency"></span>
+        </div>
+      </div>
+
+      <!-- Menu du jour -->
+      <div class="card">
+        <h3>Menu du jour — /api/items</h3>
+        <div id="items"><p class="lb-hint">Chargement…</p></div>
+      </div>
     </div>
+
+    <footer>
+      <span id="frontpod">frontend : …</span><br>
+      Sega Boubacar Sadio Fernandez · Master 2 Ingénierie Logicielle · UNCHK · 2025-2026
+    </footer>
   </div>
 
-  <footer>projet final — conteneurisation &amp; orchestration</footer>
-
   <script>
+    // ------------------------------------------------------------
     // Le navigateur appelle /api/... sur CE serveur (le frontend).
-    // Nginx (dans le pod frontend) fait ensuite le proxy vers
+    // Nginx (dans le pod frontend) proxy ensuite vers
     // http://backend-service:3000 via le DNS interne du cluster.
+    // ------------------------------------------------------------
+
+    const counts = {};   // { nomDuPod: nombreDeRéponses }
+    let autoTimer = null;
+
+    function renderPods(lastPod) {
+      const el = document.getElementById('pods');
+      const noms = Object.keys(counts).sort();
+      if (noms.length === 0) {
+        el.innerHTML = '<p class="lb-hint">En attente du premier appel…</p>';
+        return;
+      }
+      el.innerHTML = noms.map(nom => `
+        <div class="pod-card ${nom === lastPod ? 'last' : ''}">
+          <div class="name">${nom}</div>
+          <div class="count">${counts[nom]} <small>réponse${counts[nom] > 1 ? 's' : ''}</small></div>
+        </div>`).join('');
+    }
+
     async function loadHello() {
       const pre = document.getElementById('hello');
-      const pod = document.getElementById('pod');
+      const lat = document.getElementById('latency');
+      const badge = document.getElementById('status');
+      const t0 = performance.now();
       try {
         const res = await fetch('/api/hello');
+        const ms = Math.round(performance.now() - t0);
         const data = await res.json();
         pre.textContent = JSON.stringify(data, null, 2);
-        pod.textContent = 'pod : ' + data.pod;
+        lat.textContent = ms + ' ms';
+        badge.textContent = 'cluster : backend OK';
+        badge.classList.remove('err');
+        // Comptage par pod → load-balancing visible
+        counts[data.pod] = (counts[data.pod] || 0) + 1;
+        renderPods(data.pod);
       } catch (e) {
         pre.textContent = 'Erreur : backend injoignable';
-        pre.classList.add('err');
+        pre.classList.add('err-text');
+        badge.textContent = 'cluster : backend injoignable';
+        badge.classList.add('err');
       }
     }
 
+    // Enchaîne 10 appels espacés de 400 ms pour remplir le compteur
+    function toggleAuto() {
+      const btn = document.getElementById('autoBtn');
+      if (autoTimer) { clearInterval(autoTimer); autoTimer = null; btn.textContent = '▶ Auto ×10'; return; }
+      let n = 0;
+      btn.textContent = '⏸ Stop';
+      autoTimer = setInterval(() => {
+        loadHello();
+        if (++n >= 10) { clearInterval(autoTimer); autoTimer = null; btn.textContent = '▶ Auto ×10'; }
+      }, 400);
+    }
+
     async function loadItems() {
-      const tbody = document.getElementById('items');
+      const el = document.getElementById('items');
       try {
         const res = await fetch('/api/items');
         const data = await res.json();
-        tbody.innerHTML = data.items
-          .map(i => `<tr><td>${i.id}</td><td>${i.nom}</td><td>${i.prix}</td></tr>`)
-          .join('');
+        el.innerHTML = data.items.map(i => `
+          <div class="menu-item">
+            <span>${i.nom}</span>
+            <span class="price">${i.prix.toLocaleString('fr-FR')} FCFA</span>
+          </div>`).join('');
       } catch (e) {
-        tbody.innerHTML = '<tr><td colspan="3" class="err">Erreur : backend injoignable</td></tr>';
+        el.innerHTML = '<p class="err-text">Erreur : backend injoignable</p>';
       }
+    }
+
+    // Nom du pod frontend qui a servi la page (endpoint nginx /podinfo)
+    async function loadFrontPod() {
+      try {
+        const res = await fetch('/podinfo');
+        const nom = (await res.text()).trim();
+        document.getElementById('frontpod').textContent = 'servi par le pod frontend : ' + nom;
+      } catch (e) { /* silencieux : pas critique */ }
     }
 
     loadHello();
     loadItems();
+    loadFrontPod();
   </script>
 </body>
 </html>
