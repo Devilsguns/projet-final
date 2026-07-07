@@ -1,0 +1,31 @@
+# ============================================================
+# Config nginx du frontend (template)
+# Les variables ${BACKEND_HOST} et ${BACKEND_PORT} sont remplacées
+# automatiquement au démarrage du conteneur par envsubst
+# (fonctionnalité intégrée de l'image nginx officielle).
+# Elles viennent de la ConfigMap Kubernetes → rien n'est codé en dur.
+# ============================================================
+server {
+    listen 8080;
+
+    # 1) Sert la page HTML statique
+    location / {
+        root   /usr/share/nginx/html;
+        index  index.html;
+    }
+
+    # 2) Reverse proxy : toute requête /api/... est transmise au
+    #    Service backend via le DNS INTERNE du cluster
+    #    (ex: http://backend-service:3000) — jamais une IP de pod.
+    location /api/ {
+        proxy_pass http://${BACKEND_HOST}:${BACKEND_PORT};
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+    }
+
+    # Endpoint de health check pour les probes Kubernetes du frontend
+    location /healthz {
+        return 200 'ok';
+        add_header Content-Type text/plain;
+    }
+}

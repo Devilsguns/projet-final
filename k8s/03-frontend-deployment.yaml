@@ -1,0 +1,53 @@
+# Deployment frontend : 2 réplicas de nginx qui servent la page
+# et font le reverse proxy /api/ → backend-service.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend
+  namespace: projet-final
+  labels:
+    app: frontend
+    tier: frontend
+spec:
+  replicas: 2                      # exigence : >= 2 réplicas
+  selector:
+    matchLabels:
+      app: frontend
+  template:
+    metadata:
+      labels:
+        app: frontend
+        tier: frontend
+    spec:
+      containers:
+        - name: frontend
+          # >>> Remplacer devilsguns par votre username Docker Hub <<<
+          image: devilsguns/projet-final-frontend:1.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8080
+          # BACKEND_HOST et BACKEND_PORT injectés depuis la ConfigMap :
+          # nginx les substitue dans sa config au démarrage (envsubst).
+          envFrom:
+            - configMapRef:
+                name: frontend-config
+          resources:
+            requests:
+              cpu: "50m"
+              memory: "32Mi"
+            limits:
+              cpu: "100m"
+              memory: "64Mi"
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+            initialDelaySeconds: 3
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            failureThreshold: 3

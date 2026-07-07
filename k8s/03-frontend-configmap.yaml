@@ -1,0 +1,14 @@
+# ConfigMap du frontend : contient l'adresse du backend.
+# C'est ICI qu'on dit au frontend comment joindre le backend,
+# via le nom DNS du Service (backend-service), pas une IP.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: frontend-config
+  namespace: projet-final
+  labels:
+    app: frontend
+    tier: frontend
+data:
+  BACKEND_HOST: "backend-service"  # nom DNS du Service backend
+  BACKEND_PORT: "3000"

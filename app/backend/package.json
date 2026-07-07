@@ -1,0 +1,10 @@
+{
+  "name": "backend-api",
+  "version": "1.0.0",
+  "description": "Backend API pour le projet Kubernetes (Node.js pur, sans dépendances)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "license": "MIT"
+}

@@ -1,0 +1,8 @@
+# Namespace dédié : tous les objets du projet vivent dedans.
+# C'est comme un "dossier" isolé dans le cluster.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: projet-final
+  labels:
+    projet: projet-final
