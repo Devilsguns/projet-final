@@ -1,152 +1,116 @@
-# Projet Final — Déploiement Kubernetes d'une application Web (Frontend + Backend)
+# Projet Final — Déploiement Kubernetes (Frontend + Backend)
 
-Application web à deux tiers, containerisée avec Docker et déployée sur Kubernetes :
+Projet réalisé dans le cadre du module Conteneurisation et Orchestration (Master 2 Ingénierie Logicielle, UNCHK).
 
-- **Backend** : API Node.js (sans dépendances) exposant `/api/hello`, `/api/items` et `/api/health`
-- **Frontend** : page HTML servie par nginx, qui consomme l'API du backend via le DNS interne du cluster
+Le principe : une petite application web en deux parties, chacune dans son conteneur Docker, déployée sur un cluster Kubernetes local (Minikube).
 
----
+- le **backend** : une API en Node.js (j'ai volontairement utilisé le module `http` natif, sans Express, pour garder une image légère et éviter le npm install). Elle expose `/api/hello`, `/api/items` et `/api/health` pour les probes.
+- le **frontend** : une page HTML servie par nginx, qui appelle l'API du backend et affiche le résultat. Petit bonus : l'API renvoie le nom du pod qui a répondu, donc en rafraîchissant la page on voit le load-balancing passer d'un réplica à l'autre.
 
-## 1. Architecture
+## Architecture
 
 ```
                 Navigateur
                     │  http://<IP_NOEUD>:30080
                     ▼
-     ┌────────────────────────────────┐
-     │  Service frontend (NodePort)   │  port 30080 → 8080
-     └────────────────────────────────┘
+     [ Service frontend — NodePort 30080 ]
                     │
                     ▼
-     ┌────────────────────────────────┐
-     │  Deployment frontend (2 pods)  │  nginx : page HTML
-     │  proxy /api/ →                 │  + reverse proxy
-     └────────────────────────────────┘
-                    │  http://backend-service:3000  (DNS interne)
+     [ Deployment frontend — 2 pods nginx ]
+                    │  proxy /api/ → http://backend-service:3000
+                    │  (DNS interne du cluster)
                     ▼
-     ┌────────────────────────────────┐
-     │  Service backend (ClusterIP)   │  port 3000
-     └────────────────────────────────┘
+     [ Service backend — ClusterIP 3000 ]
                     │
                     ▼
-     ┌────────────────────────────────┐
-     │  Deployment backend (2 pods)   │  API Node.js
-     └────────────────────────────────┘
+     [ Deployment backend — 2 pods Node.js ]
 ```
 
-Points clés :
+Le point qui m'a demandé le plus de réflexion : le JavaScript de la page tourne dans le navigateur, donc EN DEHORS du cluster. Impossible pour lui de résoudre `backend-service` (ce nom n'existe que dans le DNS interne de Kubernetes). La solution : nginx, qui lui tourne dans le pod frontend, fait office de reverse proxy — le navigateur appelle `/api/...` sur le frontend, et nginx transmet au Service backend. Du coup le backend n'est jamais exposé à l'extérieur (ClusterIP uniquement) et il n'y a aucune IP en dur nulle part : l'adresse du backend est injectée par ConfigMap (`BACKEND_HOST=backend-service`) et substituée dans la config nginx au démarrage du conteneur.
 
-- Le frontend **ne connaît jamais l'IP d'un pod** : il appelle `http://backend-service:3000`, résolu par le DNS interne de Kubernetes.
-- Le navigateur appelle `/api/...` sur le frontend ; nginx (dans le pod frontend) fait le reverse proxy vers le Service backend. Le backend n'est donc **jamais exposé à l'extérieur** (ClusterIP uniquement).
-- Toute la configuration (port du backend, hôte du backend pour nginx) est injectée via **ConfigMap**, rien n'est codé en dur dans les images.
-- Tous les objets sont déployés dans le namespace dédié **`projet-final`**.
-
-## 2. Structure du dépôt
+## Structure du dépôt
 
 ```
 projet-final/
 ├── app/
-│   ├── backend/            # server.js + package.json + Dockerfile
-│   └── frontend/           # index.html + default.conf.template + Dockerfile
-├── k8s/                    # manifests YAML numérotés dans l'ordre d'application
-│   ├── 00-namespace.yaml
-│   ├── 01-backend-configmap.yaml
-│   ├── 01-backend-deployment.yaml
-│   ├── 02-backend-service.yaml
-│   ├── 03-frontend-configmap.yaml
-│   ├── 03-frontend-deployment.yaml
-│   └── 04-frontend-service.yaml
+│   ├── backend/        server.js + package.json + Dockerfile
+│   └── frontend/       index.html + default.conf.template + Dockerfile
+├── k8s/                les 7 manifests, numérotés dans l'ordre d'application
+├── screenshot.png
 └── README.md
 ```
 
-## 3. Build et push des images
+Remarque sur la numérotation : les ConfigMaps s'appellent `01-backend-configmap.yaml` et `03-frontend-configmap.yaml` pour passer AVANT les Deployments dans l'ordre alphabétique de `kubectl apply -f k8s/` (un Deployment qui référence une ConfigMap inexistante part en `CreateContainerConfigError`).
 
-> Remplacer `devilsguns` par votre username Docker Hub (ici **et** dans les deux fichiers `*-deployment.yaml`).
+## Build et push des images
+
+Les images sont publiées sur mon Docker Hub (`devilsguns`), en public pour que le cluster puisse les tirer :
 
 ```bash
-# Connexion à Docker Hub
 docker login
 
-# Backend
 docker build -t devilsguns/projet-final-backend:1.0 ./app/backend
-docker push devilsguns/projet-final-backend:1.0
-
-# Frontend
 docker build -t devilsguns/projet-final-frontend:1.0 ./app/frontend
+
+docker push devilsguns/projet-final-backend:1.0
 docker push devilsguns/projet-final-frontend:1.0
 ```
 
-**Variante Minikube (sans registre)** : builder directement dans le démon Docker de Minikube.
+(Pour tester avec un autre compte, remplacer `devilsguns` par son propre username ici ET dans les champs `image:` de `01-backend-deployment.yaml` et `03-frontend-deployment.yaml`.)
 
-```bash
-eval $(minikube docker-env)
-docker build -t devilsguns/projet-final-backend:1.0 ./app/backend
-docker build -t devilsguns/projet-final-frontend:1.0 ./app/frontend
-# imagePullPolicy: IfNotPresent → pas besoin de push
-```
-
-## 4. Déploiement
+## Déploiement
 
 ```bash
 kubectl apply -f k8s/
 ```
 
-Les fichiers sont appliqués dans l'ordre alphabétique : namespace d'abord, puis ConfigMaps, Deployments et Services.
-
-Vérifier que tout est prêt :
+Puis attendre que les 4 pods soient prêts :
 
 ```bash
 kubectl get pods -n projet-final
-# NAME                        READY   STATUS    RESTARTS
-# backend-xxxxxxxxxx-xxxxx    1/1     Running   0
-# backend-xxxxxxxxxx-xxxxx    1/1     Running   0
-# frontend-xxxxxxxxxx-xxxxx   1/1     Running   0
-# frontend-xxxxxxxxxx-xxxxx   1/1     Running   0
-
-kubectl get svc -n projet-final
 ```
 
-## 5. Accès depuis un navigateur
+```
+NAME                        READY   STATUS    RESTARTS   AGE
+backend-84d449fc48-9qvng    1/1     Running   0          2m
+backend-84d449fc48-tjkmm    1/1     Running   0          2m
+frontend-7d64889f4f-q7z6k   1/1     Running   0          2m
+frontend-7d64889f4f-vxq2l   1/1     Running   0          2m
+```
 
-1. Récupérer l'IP d'un nœud :
+## Accès depuis un navigateur
 
 ```bash
-kubectl get nodes -o wide        # colonne INTERNAL-IP
-# ou avec Minikube :
-minikube ip
+minikube ip        # récupérer l'IP du nœud
 ```
 
-2. Ouvrir dans le navigateur :
+Puis ouvrir `http://<IP_DU_NOEUD>:30080`.
 
+Attention si vous êtes sur Windows avec Minikube en driver Docker (mon cas) : le NodePort n'est pas joignable directement depuis Windows. Il faut passer par un tunnel :
+
+```bash
+minikube service frontend-service -n projet-final
 ```
-http://<IP_NOEUD>:30080
-```
 
-La page s'affiche, appelle `/api/hello` et `/api/items`, et montre le **nom du pod backend** qui a répondu : en rafraîchissant plusieurs fois, on voit le load-balancing alterner entre les 2 réplicas.
+Cette commande ouvre directement le navigateur sur la bonne URL. C'est comme ça que j'ai testé.
 
-> Cas particulier : Minikube avec le driver Docker sur Windows/Mac peut nécessiter `minikube service frontend-service -n projet-final` pour ouvrir un tunnel.
-
-## 6. Capture d'écran
+## Résultat
 
 ![Application fonctionnelle](./screenshot.png)
 
-*(Ajouter ici la capture de la page avec la réponse JSON du backend visible.)*
+La page appelle les deux endpoints et affiche le pod backend qui a répondu. En cliquant sur « Rappeler l'API », le nom du pod alterne entre les deux réplicas.
 
-## 7. Tests rapides en local (avant Kubernetes)
+## Problèmes rencontrés pendant le projet
 
-```bash
-# Backend seul
-docker run -p 3000:3000 -e PORT=3000 devilsguns/projet-final-backend:1.0
-curl http://localhost:3000/api/health
+- Premier déploiement : tous les pods en `ImagePullBackOff`. Cause : le nom des images dans les Deployments ne correspondait pas à mon username Docker Hub, donc le cluster cherchait des images inexistantes. Corrigé avec `docker tag` + `docker push` sous le bon nom, puis mise à jour des manifests et `kubectl apply` — Kubernetes a remplacé les pods tout seul (rolling update).
+- L'accès NodePort qui ne répondait pas sous Windows : résolu avec le tunnel `minikube service` (voir plus haut).
 
-# Frontend seul (en pointant vers le backend local)
-docker run -p 8080:8080 \
-  -e BACKEND_HOST=host.docker.internal -e BACKEND_PORT=3000 \
-  devilsguns/projet-final-frontend:1.0
-```
-
-## 8. Nettoyage
+## Nettoyage
 
 ```bash
 kubectl delete namespace projet-final
 ```
+
+---
+
+Sega Boubacar Sadio Fernandez — Master 2 Ingénierie Logicielle, UNCHK — 2025/2026
