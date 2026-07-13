@@ -1,6 +1,4 @@
-# ConfigMap = configuration externalisée (jamais codée en dur dans l'image).
-# Nommé "01-backend-configmap" pour être appliqué AVANT le Deployment
-# quand on fait `kubectl apply -f k8s/` (ordre alphabétique).
+
 apiVersion: v1
 kind: ConfigMap
 metadata:

@@ -9,28 +9,28 @@ metadata:
     app: backend
     tier: backend
 spec:
-  replicas: 2                      # exigence : >= 2 réplicas
+  replicas: 2                      
   selector:
     matchLabels:
-      app: backend                 # doit matcher les labels des pods
+      app: backend                 
   template:
     metadata:
       labels:
-        app: backend               # réutilisés par le selector du Service
+        app: backend               
         tier: backend
     spec:
       containers:
         - name: backend
-          # >>> Remplacer devilsguns par votre username Docker Hub <<<
+          
           image: devilsguns/projet-final-backend:1.0
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 3000
-          # Toute la config vient de la ConfigMap (rien en dur)
+          
           envFrom:
             - configMapRef:
                 name: backend-config
-          # Limites de ressources (exigence du sujet)
+          
           resources:
             requests:              # minimum garanti
               cpu: "50m"
@@ -38,16 +38,14 @@ spec:
             limits:                # plafond autorisé
               cpu: "200m"
               memory: "128Mi"
-          # readinessProbe : "le pod est-il PRÊT à recevoir du trafic ?"
-          # Tant que ça échoue, le Service ne lui envoie rien.
+          
           readinessProbe:
             httpGet:
               path: /api/health
               port: 3000
             initialDelaySeconds: 3
             periodSeconds: 5
-          # livenessProbe : "le pod est-il encore VIVANT ?"
-          # Si ça échoue plusieurs fois, Kubernetes redémarre le conteneur.
+          
           livenessProbe:
             httpGet:
               path: /api/health

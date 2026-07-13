@@ -1,6 +1,4 @@
-# Service ClusterIP = adresse STABLE interne au cluster.
-# Le frontend appelle http://backend-service:3000 (DNS interne),
-# jamais une IP de pod (les IPs de pods changent tout le temps).
+
 apiVersion: v1
 kind: Service
 metadata:
@@ -10,10 +8,10 @@ metadata:
     app: backend
     tier: backend
 spec:
-  type: ClusterIP                  # accessible UNIQUEMENT dans le cluster
+  type: ClusterIP                  
   selector:
-    app: backend                   # cible les pods portant ce label
+    app: backend                   
   ports:
     - name: http
-      port: 3000                   # port du Service
-      targetPort: 3000             # port du conteneur
+      port: 3000                   
+      targetPort: 3000             

@@ -206,11 +206,7 @@
   </div>
 
   <script>
-    // ------------------------------------------------------------
-    // Le navigateur appelle /api/... sur CE serveur (le frontend).
-    // Nginx (dans le pod frontend) proxy ensuite vers
-    // http://backend-service:3000 via le DNS interne du cluster.
-    // ------------------------------------------------------------
+   
 
     const counts = {};   // { nomDuPod: nombreDeRéponses }
     let autoTimer = null;

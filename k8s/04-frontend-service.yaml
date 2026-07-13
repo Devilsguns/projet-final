@@ -1,6 +1,4 @@
-# Service NodePort = expose le frontend VERS L'EXTÉRIEUR du cluster.
-# Kubernetes ouvre le port 30080 sur CHAQUE nœud du cluster.
-# Accès navigateur : http://<IP_DU_NOEUD>:30080
+
 apiVersion: v1
 kind: Service
 metadata:
@@ -15,6 +13,6 @@ spec:
     app: frontend
   ports:
     - name: http
-      port: 80                     # port du Service (interne)
-      targetPort: 8080             # port du conteneur nginx
-      nodePort: 30080              # port explicite, plage 30000-32767
+      port: 80                     
+      targetPort: 8080             
+      nodePort: 30080              

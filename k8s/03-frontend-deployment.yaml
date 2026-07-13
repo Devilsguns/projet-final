@@ -21,13 +21,12 @@ spec:
     spec:
       containers:
         - name: frontend
-          # >>> Remplacer devilsguns par votre username Docker Hub <<<
+          
           image: devilsguns/projet-final-frontend:1.1
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8080
-          # BACKEND_HOST et BACKEND_PORT injectés depuis la ConfigMap :
-          # nginx les substitue dans sa config au démarrage (envsubst).
+          
           envFrom:
             - configMapRef:
                 name: frontend-config
